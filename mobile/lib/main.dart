@@ -5,10 +5,11 @@ import 'package:provider/provider.dart';
 
 import 'auth/auth_controller.dart';
 import 'auth/auth_repository.dart';
+import 'api/farmer_api.dart';
 import 'farm/farm_record_repository.dart';
 import 'l10n/app_localizations.dart';
 import 'screens/auth_screen.dart';
-import 'screens/farm_record_screen.dart';
+import 'screens/feature_screens.dart';
 import 'theme/app_theme.dart';
 
 void main() {
@@ -70,28 +71,58 @@ class _FarmerAppState extends State<FarmerApp> {
   }
 }
 
-class _HomeScreen extends StatelessWidget {
+class _HomeScreen extends StatefulWidget {
   const _HomeScreen({this.recordsFor});
 
   final FarmRecordRepository Function(String token)? recordsFor;
 
-  void _openForm(BuildContext context) {
-    final String token = context.read<AuthController>().token!;
-    final FarmRecordRepository records =
-        recordsFor?.call(token) ?? HttpFarmRecordRepository(token: token);
-    Navigator.of(context).push(
-      MaterialPageRoute<void>(
-        builder: (_) => FarmRecordScreen(onSave: records.save),
+  @override
+  State<_HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<_HomeScreen> {
+  int _tab = 0;
+
+  static const List<String> _titles = <String>['Home', 'My farm records', 'Plan and advice', 'Learn from farmers', 'Family and research'];
+
+  Widget _home(BuildContext context) {
+    final AppLocalizations l10n = AppLocalizations.of(context);
+    Widget card(IconData icon, String title, String text, int tab) => Card(
+      child: ListTile(
+        leading: Icon(icon, size: 32),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w600)),
+        subtitle: Text(text),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => setState(() => _tab = tab),
       ),
+    );
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: <Widget>[
+        Text(l10n.welcomeMessage, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 12),
+        card(Icons.agriculture, 'My farm records', 'Keep track of crops, harvest, land and income.', 1),
+        card(Icons.wb_sunny_outlined, 'Plan and advice', 'Weather plan, how much to irrigate, when to harvest.', 2),
+        card(Icons.groups_outlined, 'Learn from farmers', 'Share and read cheaper ways to fight pests and feed crops.', 3),
+        card(Icons.history_edu, 'Family and research', 'Write down family farming memories and see community totals.', 4),
+      ],
     );
   }
 
   @override
   Widget build(BuildContext context) {
     final AppLocalizations l10n = AppLocalizations.of(context);
+    final FarmerApi api = FarmerApi(token: context.read<AuthController>().token);
+    final List<Widget> pages = <Widget>[
+      _home(context),
+      RecordsScreen(api: api),
+      PlanScreen(api: api),
+      KnowledgeScreen(api: api),
+      FamilyScreen(api: api),
+    ];
     return Scaffold(
       appBar: AppBar(
-        title: Text(l10n.appTitle),
+        title: Text(_tab == 0 ? l10n.appTitle : _titles[_tab]),
         actions: <Widget>[
           IconButton(
             tooltip: l10n.signOut,
@@ -100,11 +131,19 @@ class _HomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: Center(child: Text(l10n.welcomeMessage)),
-      floatingActionButton: FloatingActionButton.extended(
-        icon: const Icon(Icons.add),
-        label: Text(l10n.addFarmRecord),
-        onPressed: () => _openForm(context),
+      body: Center(
+        child: ConstrainedBox(constraints: const BoxConstraints(maxWidth: 720), child: pages[_tab]),
+      ),
+      bottomNavigationBar: NavigationBar(
+        selectedIndex: _tab,
+        onDestinationSelected: (int i) => setState(() => _tab = i),
+        destinations: const <NavigationDestination>[
+          NavigationDestination(icon: Icon(Icons.home_outlined), selectedIcon: Icon(Icons.home), label: 'Home'),
+          NavigationDestination(icon: Icon(Icons.agriculture_outlined), selectedIcon: Icon(Icons.agriculture), label: 'Farm'),
+          NavigationDestination(icon: Icon(Icons.wb_sunny_outlined), selectedIcon: Icon(Icons.wb_sunny), label: 'Plan'),
+          NavigationDestination(icon: Icon(Icons.groups_outlined), selectedIcon: Icon(Icons.groups), label: 'Learn'),
+          NavigationDestination(icon: Icon(Icons.history_edu_outlined), selectedIcon: Icon(Icons.history_edu), label: 'Family'),
+        ],
       ),
     );
   }
