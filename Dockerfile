@@ -6,6 +6,7 @@ RUN npm ci --omit=dev
 COPY backend/src ./src
 COPY backend/migrations ./migrations
 COPY backend/scripts ./scripts
+COPY backend/public ./public
 USER node
 # Render injects PORT at runtime.
 CMD ["node", "src/server.js"]

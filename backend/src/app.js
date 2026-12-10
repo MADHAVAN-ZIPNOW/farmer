@@ -1,3 +1,5 @@
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import express from 'express';
 import { createAuthRouter } from './auth.js';
 import { sendError } from './errors.js';
@@ -22,6 +24,7 @@ export function createApp({
   const app = express();
   const signedIn = requireUser(jwtAccessSecret ?? auth?.jwt?.accessSecret);
   app.disable('x-powered-by');
+  app.use(express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public')));   // the web version of the mobile app
   app.use(express.json({ limit: '10kb' }));
   app.use('/api/v1', requireCamelCaseBody);
   if (auth) app.use('/api/v1/auth', createAuthRouter(auth));
