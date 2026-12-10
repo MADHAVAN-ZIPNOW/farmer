@@ -1,7 +1,8 @@
 import { loadConfig } from './config.js';
 import { createApp } from './app.js';
 import { createRevocationStore } from './tokens.js';
-import { createUserStore } from './users.js';
+import pg from 'pg';
+import { createPgUserStore, createUserStore } from './users.js';
 import { createLogger } from './logger.js';
 
 const logger = createLogger();
@@ -9,7 +10,11 @@ const logger = createLogger();
 try {
   const config = loadConfig();
   logger.info('config_loaded');
-  const auth = { jwt: config.jwt, revocations: createRevocationStore(), users: createUserStore() };
+  // A real database keeps accounts across restarts; without one (local dev) they live in memory.
+  const hasDatabase = config.databaseUrl && !/^postgres(ql)?:\/\/([^/@]*@)?(localhost|127\.0\.0\.1)\b/.test(config.databaseUrl);
+  const users = hasDatabase ? createPgUserStore(new pg.Pool({ connectionString: config.databaseUrl, max: 3 })) : createUserStore();
+  logger.info(hasDatabase ? 'users_in_database' : 'users_in_memory');
+  const auth = { jwt: config.jwt, revocations: createRevocationStore(), users };
   createApp({ auth }).listen(config.port, () => logger.info('server_started'));
 } catch (error) {
   // Free-form error text is never logged because it could carry values. Only the names of the

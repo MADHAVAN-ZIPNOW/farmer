@@ -43,3 +43,40 @@ export function createUserStore() {
     },
   };
 }
+
+/**
+ * Postgres-backed user store, so accounts survive restarts. The table is created on first use.
+ * Emails are unique; a second sign-up with the same email gets DuplicateEmailError.
+ */
+export function createPgUserStore(pool) {
+  let ready;
+  const init = () => (ready ??= pool.query(
+    `CREATE TABLE IF NOT EXISTS farmer_users (
+       id uuid PRIMARY KEY,
+       email text UNIQUE NOT NULL,
+       password_hash text NOT NULL,
+       created_at timestamptz NOT NULL DEFAULT now()
+     )`,
+  ).catch((error) => {
+    ready = undefined;
+    throw error;
+  }));
+  return {
+    async create({ email, passwordHash }) {
+      await init();
+      const user = { id: randomUUID(), email: normalizeEmail(email), passwordHash };
+      try {
+        await pool.query('INSERT INTO farmer_users (id, email, password_hash) VALUES ($1, $2, $3)', [user.id, user.email, user.passwordHash]);
+      } catch (error) {
+        if (error.code === '23505') throw new DuplicateEmailError();
+        throw error;
+      }
+      return user;
+    },
+    async findByEmail(email) {
+      await init();
+      const { rows } = await pool.query('SELECT id, email, password_hash FROM farmer_users WHERE email = $1', [normalizeEmail(email)]);
+      return rows[0] ? { id: rows[0].id, email: rows[0].email, passwordHash: rows[0].password_hash } : null;
+    },
+  };
+}
