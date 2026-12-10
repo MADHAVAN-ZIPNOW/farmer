@@ -1,0 +1,9 @@
+DROP TABLE family_history_entries;
+DROP TABLE knowledge_posts;
+DROP TABLE natural_methods;
+DROP TABLE pest_disease_incidents;
+DROP TABLE fertilizer_uses;
+DROP TABLE production_records;
+DROP TABLE crops;
+DROP TABLE farms;
+DROP TABLE villages;

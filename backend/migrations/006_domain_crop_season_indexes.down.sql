@@ -1,0 +1,4 @@
+DROP INDEX family_history_entries_crop_id_idx;
+DROP INDEX pest_disease_incidents_crop_id_idx;
+DROP INDEX fertilizer_uses_crop_id_idx;
+DROP INDEX production_records_season_year_idx;
