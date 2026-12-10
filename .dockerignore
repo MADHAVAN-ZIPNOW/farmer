@@ -1,0 +1,9 @@
+.git
+.githooks
+.github
+**/node_modules
+**/.env
+mobile
+docs
+backend/test
+*.md
