@@ -1,1 +1,6 @@
-{"app_name":"farmerapp","version":"1.0.0","build_number":"1","package_name":"farmerapp"}
+{
+  "versionCode": 2,
+  "versionName": "1.1.0",
+  "apkUrl": "https://github.com/MADHAVAN-ZIPNOW/farmer/releases/download/v2026.12.11-app2/farmer.apk",
+  "notes": "New server address, new screens, and update alerts."
+}

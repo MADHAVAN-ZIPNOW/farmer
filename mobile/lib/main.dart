@@ -11,6 +11,7 @@ import 'l10n/app_localizations.dart';
 import 'screens/auth_screen.dart';
 import 'screens/feature_screens.dart';
 import 'theme/app_theme.dart';
+import 'update/update_check.dart';
 
 void main() {
   runApp(const FarmerApp());
@@ -82,6 +83,12 @@ class _HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<_HomeScreen> {
   int _tab = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => checkForUpdate(context));
+  }
 
   static const List<String> _titles = <String>['Home', 'My farm records', 'Plan and advice', 'Learn from farmers', 'Family and research'];
 
